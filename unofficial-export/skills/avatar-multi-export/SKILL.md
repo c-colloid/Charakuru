@@ -55,10 +55,26 @@ WarudoはVRM 1.0をそのまま読めるので、`avatar.vrm` を Warudo の `Ch
 4. ログに `CHARAKURU_WARUDO_OK` が出れば成功。Modの書き出し先に `.warudo` と `.warudo.report.json` ができる。`.warudo` を Warudo の `Characters` フォルダに置く。
 5. 既存の `Character.prefab` は `-charakuruForce`（画面では確認ダイアログ）がないと上書きしない。
 
+## XAvatar（Unity、XWear Packager）
+VRChat段階（上の unitypackage 工程）で作ったプレハブを、pixivのXWear Packagerで `.xavatar` にします。
+
+前提: VRChat用プロジェクトに XWear Packager（VPMパッケージ `com.pixiv.vroid.xwear` 0.3.x、Unity 2022.3）を入れておく。入手元は https://download.vroid.com/dist/VRoidVpm/vpm.json 。ユーザー自身が導入し、パッケージや公開物には同梱しない。
+
+1. `unity/Editor/CharakuruXAvatarExporter.cs` を同じプロジェクトの Editor フォルダに置く。
+2. 実行する。
+   - 画面: メニュー Tools > Charakuru (unofficial) > Export XAvatar...（VRMを選ぶと、VRChat段階を実行してから書き出す）
+   - バッチ: `Unity.exe -batchmode -projectPath <プロジェクト> -executeMethod CharakuruUnofficial.XAvatarExporter.RunFromCommandLine -charakuruVrm exports/avatar.vrm -charakuruOut exports/xavatar/avatar.xavatar -charakuruAuthor <作者名> -charakuruLicenseUrl <利用条件のURL> -quit`
+   - すでにVRChat用プレハブがあるときは `-charakuruVrm` の代わりに `-charakuruPrefab Assets/CharakuruExport/avatar/avatar_VRChat.prefab`。
+3. ログに `CHARAKURU_XAVATAR_OK` が出れば成功。`<出力>.xavatar.report.json` に警告が出る。
+4. 内部でやること:
+   - XWear Packagerのウィンドウと同じ検証・書き出し処理を呼ぶ（HumanoidMapコンポーネントの追加と骨の統合を、ウィンドウの修正ボタンと同じ方法で行う）。
+   - XWear Packagerは画像ファイルのテクスチャしか受け付けないため、VRMの中に入ったテクスチャとマテリアルを `Assets/CharakuruExport/<名前>_xavatar/` にPNGと.matとして取り出す。
+   - 作者名とライセンスURLは引数で渡す。空だと警告が出る。公開前に自分の利用条件のURLを入れる。
+   - 素体・vrma・キットのコードがプレハブの依存に入っていれば、書き出さずに止まる。
+5. XWear Packagerの利用規約（https://vroid.notion.site/XWear-Packager-1228d0cd82ea80669a8ad2e6f56d18ca）は、本ソフトウェアを自分で使う場合に限り、複製・改変・頒布を禁じている。このリポジトリには同梱せず、書き出しはそれぞれが自分の環境で行う。VRoid Studio以外で作ったアバターの変換や自動実行を禁じる条文は、確認した範囲（2026-12-06）では見当たらない。
+6. XWear PackagerはVRChat用の設定（PhysBone、VRC Constraint、Contact、FXレイヤー）を.xavatarに入れる。取り込み側のアプリ（XWear対応アプリ）での見え方は、このスクリプトでは確認していない。
+
 ## 注意
 - FBXには揺れもの・MToon・VRM表情定義が残らない。Unity側の後工程（VRChat・Warudo）は `avatar.vrm` を正として使い、FBXは汎用の受け渡し用とする。
 - 配布パッケージに、きゃらくるの素体・`elyth_base_walk_v1.vrma`・キットのコードやSkillを入れない。
 - VRMの作者や利用条件は推測しない。`avatar-meta.json` の値をそのまま同梱READMEに書く。
-
-## 今後追加する形式
-XAvatar（Unity工程、未実装）。

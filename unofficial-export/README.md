@@ -15,7 +15,7 @@
 | 1 | FBX＋テクスチャ＋meta.json | Blender | 実装済み（`scripts/export_fbx.py`） |
 | 2 | VRChat用 unitypackage | Unity（VRChat SDK） | 実装済み・Unity 2022.3.22f1＋VRChat SDK 3.10.6＋UniVRM 0.131.4で実行確認済み（VRM0のテストモデル）（`unity/Editor/CharakuruVRChatExporter.cs`） |
 | 3 | Warudo用 .warudo | Unity（Warudo SDK） | 実装済み・Unity 2021.3.45f2＋Mod Tool 0.15.2で.warudo出力を確認（VRM1.x構成はMod Tool側がスタブのため未確認）（`unity/Editor/CharakuruWarudoExporter.cs`） |
-| 4 | XAvatar | Unity（XWear Packager） | 未実装 |
+| 4 | XAvatar | Unity（XWear Packager） | 実装済み・Unity 2022.3.22f1＋XWear Packager 0.3.4＋VRChat段階のプレハブで.xavatar出力を確認（`unity/Editor/CharakuruXAvatarExporter.cs`）。XWear Packagerは本リポジトリに含まない |
 
 使い方は [skills/avatar-multi-export/SKILL.md](skills/avatar-multi-export/SKILL.md) を見てください。
 
