@@ -13,7 +13,7 @@
 | 段階 | 形式 | 作る場所 | 状態 |
 |---|---|---|---|
 | 1 | FBX＋テクスチャ＋meta.json | Blender | 実装済み（`scripts/export_fbx.py`） |
-| 2 | VRChat用 unitypackage | Unity（VRChat SDK） | 未実装 |
+| 2 | VRChat用 unitypackage | Unity（VRChat SDK） | 実装済み・実機未検証（`unity/Editor/CharakuruVRChatExporter.cs`） |
 | 3 | Warudo用 .warudo | Unity（Warudo SDK） | 未実装 |
 | 4 | XAvatar | Unity（XWear Packager） | 未実装 |
 
