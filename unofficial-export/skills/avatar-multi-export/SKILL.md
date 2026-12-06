@@ -42,10 +42,23 @@ description: 検査済みの完成VRM/Blendから、VRM以外の配布形式（�
 5. 受け取る側のプロジェクトにもUniVRMが必要（MToonシェーダーとVRM内のメッシュ・テクスチャを使うため）。
 6. VRChatへのアップロードは、ユーザー本人がSDKのビルダーから行う。
 
+## Warudo用 .warudo（Unity）
+WarudoはVRM 1.0をそのまま読めるので、`avatar.vrm` を Warudo の `Characters` フォルダに置くだけでも使える。.warudo（キャラクターMod）にするのは、Mod側でシェーダーや部品を足したいとき。
+
+前提: Unity 2021.3.45f2（Warudoの指定。VRChat用の2022.3とは別プロジェクト）に Warudo Mod Tool（`https://github.com/HakuyaLabs/Warudo-Mod-Tool.git#upm/latest`。UniVRM同梱）を入れ、Warudo > New Mod でModを1つ作っておく。
+
+1. `unity/Editor/CharakuruWarudoExporter.cs` を、Modのアセットフォルダの外にある `Editor` フォルダに置く（Modには UnityEditor を使うスクリプトを入れられないため）。
+2. 実行する。
+   - 画面: Tools > Charakuru (unofficial) > Build Warudo character mod...
+   - バッチ: `Unity.exe -batchmode -projectPath <プロジェクト> -executeMethod CharakuruUnofficial.WarudoExporter.RunFromCommandLine -charakuruVrm exports/avatar.vrm -charakuruForce`（`-quit` は付けない。.warudoができると自動で終了する）
+3. 中身: Warudoの「Setup Character」と同じ手順（原点に置く、CharacterRigDescriptor.ConfigureVrm10、`Character.prefab` として保存）を行い、Warudo > Build Mod を実行する。VRMの揺れもの・表情・MToonはWarudoがそのまま使う。
+4. ログに `CHARAKURU_WARUDO_OK` が出れば成功。Modの書き出し先に `.warudo` と `.warudo.report.json` ができる。`.warudo` を Warudo の `Characters` フォルダに置く。
+5. 既存の `Character.prefab` は `-charakuruForce`（画面では確認ダイアログ）がないと上書きしない。
+
 ## 注意
 - FBXには揺れもの・MToon・VRM表情定義が残らない。Unity側の後工程（VRChat・Warudo）は `avatar.vrm` を正として使い、FBXは汎用の受け渡し用とする。
 - 配布パッケージに、きゃらくるの素体・`elyth_base_walk_v1.vrma`・キットのコードやSkillを入れない。
 - VRMの作者や利用条件は推測しない。`avatar-meta.json` の値をそのまま同梱READMEに書く。
 
 ## 今後追加する形式
-Warudo用.warudo → XAvatar（Unity工程、未実装）。
+XAvatar（Unity工程、未実装）。
