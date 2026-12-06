@@ -34,7 +34,7 @@ description: 検査済みの完成VRM/Blendから、VRM以外の配布形式（�
 4. 変換内容:
    - Avatar Descriptor: 視点位置、口パク（VRMの aa/ih/ou/ee/oh からVRChatの15種のVisemeへ割り当て）。
    - 目線（Eye Look）: 目の骨と、まばたきのシェイプキー。Steam FrameのSteam Link OSCやVRCFaceTrackingの目線・まぶたはこれで動く。目の骨がないモデルでは目線が動かないので、BlenderでVRMを書き出す前に目の骨を用意する。
-   - 顔トラッキング欄（SDK 3.10.6以降）: スクリプトからの設定方法が公開されていないため、欄の有無だけ記録する。必要ならUnityの画面で、EyeClosedLeft/Right をまばたきのシェイプキーに割り当てる。Steam Frameは口元のカメラがないので、口の顔トラッキングは対象外。
+   - 顔トラッキング欄（SDK 3.10.6以降）: まばたきのシェイプキーに EyeClosedLeft/Right を割り当て、顔トラッキングを有効にします（Unity 2022.3.22f1＋SDK 3.10.6で実行確認済み）。左右別のまばたき表情があれば左右別、なければ両目の最大値で1つを動かします。Steam Frameは口元のカメラがないので、口の顔トラッキングは対象外です。
    - PhysBone: VRMの揺れもの（SpringBone）と衝突判定を変換。数値は近似なので、VRChatで見て調整する。
    - VRC Constraint: VRMのノードコンストレイント（Rotation/Roll/Aim）を変換。
    - VRC Contact: 頭なで（HeadPat、他人の手・指、近さ）と鼻つつき（Boop、他人の指）の受信を頭に置き、FXレイヤーで relaxed / surprised の表情を出す。

@@ -73,7 +73,7 @@ namespace CharakuruUnofficial
             public bool ok;
             public string package, prefab, vrm;
             public int physBones, physBoneColliders, constraints, contacts, gestures;
-            public bool visemes, eyeLook, eyelidBlink, faceTrackingSection;
+            public bool visemes, eyeLook, eyelidBlink, faceTrackingSection, faceTrackingBlink;
             public string visemeMesh;
             public List<string> warnings = new List<string>();
             public List<string> notSet = new List<string>();
@@ -123,7 +123,7 @@ namespace CharakuruUnofficial
                 SetupView(go.transform, animator, descriptor, report);
                 SetupVisemes(go.transform, expressions, descriptor, report);
                 SetupEyes(go.transform, animator, expressions, descriptor, report);
-                ProbeFaceTracking(descriptor, report);
+                SetupFaceTracking(go.transform, expressions, descriptor, report);
                 SetupPhysBones(go, vrm, report);
                 SetupConstraints(go, report);
                 var contactParams = SetupContacts(go.transform, animator, report);
@@ -280,15 +280,58 @@ namespace CharakuruUnofficial
             Vrc.Set(settings, field, rot, r);
         }
 
-        // SDK 3.10.6+ adds a "Face Tracking" section to the descriptor. Its scripting
-        // names are not documented, so record what exists for a follow-up instead of guessing.
-        static void ProbeFaceTracking(object d, Report r)
+        // SDK 3.10.6+ adds a "Face Tracking" section to the descriptor (verified against SDK 3.10.6:
+        // enableFaceTracking, faceTrackingMeshes, faceTrackingParameterBehaviors with ApplyToBlendshape).
+        // Steam Frame has eye tracking only, so only EyeClosedLeft/Right are mapped to the blink shape keys.
+        static void SetupFaceTracking(Transform root, Dictionary<string, List<Bind>> ex, object d, Report r)
         {
-            var members = d.GetType().GetFields(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance)
+            var fields = d.GetType().GetFields(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance)
                 .Where(f => f.Name.IndexOf("faceTracking", StringComparison.OrdinalIgnoreCase) >= 0).ToArray();
-            r.faceTrackingSection = members.Length > 0;
-            foreach (var f in members) r.notSet.Add($"faceTracking (manual, SDK field {f.Name}: {f.FieldType.FullName})");
-            if (members.Length == 0) r.warnings.Add("This SDK has no Face Tracking section (needs 3.10.6+); Eye Look still works with Steam Frame OSC.");
+            r.faceTrackingSection = fields.Length > 0;
+            if (fields.Length == 0) { r.warnings.Add("This SDK has no Face Tracking section (needs 3.10.6+); Eye Look still works with Steam Frame OSC."); return; }
+
+            var behaviorType = Vrc.Find("VRC.SDK3.Avatars.Components.VRCAvatarDescriptor+FaceTrackingParameterBehavior");
+            var keyType = Vrc.Find("VRC.SDK3.Avatars.Components.VRCAvatarDescriptor+FaceTrackingKey");
+            if (behaviorType == null || keyType == null) { r.notSet.Add("faceTracking (behavior/key types not found in this SDK)"); return; }
+
+            // (input key, shape key list) pairs: per-eye shapes when the VRM has them, else one shape driven by both eyes.
+            var plan = new List<(string[] keys, Bind bind)>();
+            if (ex.TryGetValue("blink_left", out var bl) && bl.Count > 0 && ex.TryGetValue("blink_right", out var br) && br.Count > 0)
+            {
+                plan.Add((new[] { "EyeClosedLeft" }, bl[0]));
+                plan.Add((new[] { "EyeClosedRight" }, br[0]));
+            }
+            else if (ex.TryGetValue("blink", out var b) && b.Count > 0)
+                plan.Add((new[] { "EyeClosedLeft", "EyeClosedRight" }, b[0]));
+            else { r.warnings.Add("No blink expression: Face Tracking section left disabled."); return; }
+
+            var meshes = new List<SkinnedMeshRenderer>();
+            var behaviors = new List<object>();
+            foreach (var (keys, bind) in plan)
+            {
+                var smr = Smr(root, bind.path);
+                var shape = ShapeName(root, bind);
+                if (smr == null || shape == null) { r.notSet.Add("faceTracking blink shape (mesh/shape key not found)"); continue; }
+                if (!meshes.Contains(smr)) meshes.Add(smr);
+                var beh = Activator.CreateInstance(behaviorType);
+                Vrc.SetEnum(beh, "targetMode", "ApplyToBlendshape", r);
+                Vrc.Set(beh, "targetBlendshapeName", shape, r);
+                Vrc.Set(beh, "inputTrackingKeys", keys.Select(k => (int)Enum.Parse(keyType, k)).ToArray(), r);
+                Vrc.Set(beh, "inputTrackingKeyNames", keys, r);
+                Vrc.Set(beh, "inputInverted", keys.Select(_ => false).ToArray(), r);
+                Vrc.SetEnum(beh, "combineMode", "Max", r);
+                behaviors.Add(beh);
+            }
+            if (behaviors.Count == 0) return;
+            Vrc.Set(d, "enableFaceTracking", true, r);
+            // the descriptor's lists start out null, so assign whole lists
+            Vrc.Set(d, "faceTrackingMeshes", meshes, r);
+            var listType = typeof(List<>).MakeGenericType(behaviorType);
+            var behaviorList = (IList)Activator.CreateInstance(listType);
+            foreach (var x in behaviors) behaviorList.Add(x);
+            Vrc.Set(d, "faceTrackingParameterBehaviors", behaviorList, r);
+            r.faceTrackingBlink = true;
+            r.warnings.Add("Face Tracking: only eye closing (EyeClosedLeft/Right) is mapped to the blink shape keys. Verify in the Avatar Descriptor.");
         }
 
         // ------------------------------------------------------------------ PhysBones
