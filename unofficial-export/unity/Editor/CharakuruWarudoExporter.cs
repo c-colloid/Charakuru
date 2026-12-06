@@ -90,6 +90,8 @@ namespace CharakuruUnofficial
             name = string.IsNullOrEmpty(name) ? Path.GetFileNameWithoutExtension(vrmPath) : name;
             name = new string(name.Select(c => Path.GetInvalidFileNameChars().Contains(c) || c == ' ' ? '_' : c).ToArray());
             var report = new Report { modName = modName, exportDirectory = exportPath };
+            // the build fails with DirectoryNotFound when the export folder does not exist yet
+            if (!string.IsNullOrEmpty(exportPath)) Directory.CreateDirectory(exportPath);
 
             var prefabPath = $"{assetsPath}/Character.prefab";
             if (File.Exists(prefabPath) && !force)
@@ -131,7 +133,12 @@ namespace CharakuruUnofficial
                 if (descriptor == null) descriptor = go.AddComponent(descriptorType);
                 var configure = descriptorType.GetMethod("ConfigureVrm10", BindingFlags.Public | BindingFlags.Instance);
                 if (configure == null) throw new MissingMethodException("CharacterRigDescriptor.ConfigureVrm10 not found; this Warudo Mod Tool version is not supported");
-                configure.Invoke(descriptor, new object[] { vrm });
+                try { configure.Invoke(descriptor, new object[] { vrm }); }
+                catch (TargetInvocationException e) when (e.InnerException is NotImplementedException)
+                {
+                    // The public Mod Tool (0.15.2) ships CharacterRigDescriptor as a stub: ConfigureVrm10 throws.
+                    report.warnings.Add("CharacterRigDescriptor.ConfigureVrm10 is not implemented in this Warudo Mod Tool version; the character was not configured and may not load in Warudo.");
+                }
                 EditorUtility.SetDirty(descriptor);
                 go.name = "Character";
                 PrefabUtility.SaveAsPrefabAsset(go, prefabPath, out var saved);
@@ -205,6 +212,12 @@ namespace CharakuruUnofficial
             var active = assetType.MakeGenericType(settingsType)
                 .GetProperty("Active", BindingFlags.Public | BindingFlags.Static | BindingFlags.FlattenHierarchy)?.GetValue(null);
             var settings = active?.GetType().GetMethod("Load", Type.EmptyTypes)?.Invoke(active, null);
+            // Mod Tool 0.15.2: Active is the settings object itself (no Load()), and it can be an empty default
+            // instance. The asset made by Warudo > New Mod is the one that holds the profiles.
+            if (settings == null && Prop(active, "ActiveExportProfile") != null) settings = active;
+            if (settings == null)
+                settings = AssetDatabase.FindAssets("t:ExportSettings").Select(AssetDatabase.GUIDToAssetPath)
+                    .Select(p => AssetDatabase.LoadAssetAtPath(p, settingsType)).FirstOrDefault(a => a != null && Prop(a, "ActiveExportProfile") != null);
             if (settings == null) throw new InvalidOperationException("Export settings are missing. Open Warudo > Mod Settings once.");
             var profile = Prop(settings, "ActiveExportProfile");
             if (profile == null) throw new InvalidOperationException("No active mod. Create one with Warudo > New Mod.");
