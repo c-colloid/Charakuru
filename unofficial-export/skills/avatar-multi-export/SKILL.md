@@ -23,10 +23,29 @@ description: 検査済みの完成VRM/Blendから、VRM以外の配布形式（�
    - `avatar-meta.json`: FBXに入らない情報（VRMの作者・利用条件、Humanoid対応表、表情、揺れ骨と衝突判定、材質の色とアルファ設定）。
 5. スクリプトは.blendを保存しない。材質の差し替えは書き出し中だけで、終了時に元へ戻す。
 
+## VRChat用 unitypackage（Unity）
+前提: VCCで作ったUnity 2022.3系のアバタープロジェクトに、VRChat Avatars SDK（顔トラッキング欄は3.10.6以降）とUniVRM（com.vrmc.vrm 0.131以降）を入れておく。これらはユーザーが自分で導入し、パッケージには同梱しない。
+
+1. `unity/Editor/CharakuruVRChatExporter.cs` をプロジェクトの任意の `Editor` フォルダに置く。
+2. 実行する。
+   - 画面: メニュー Tools > Charakuru (unofficial) > Export VRChat package...
+   - バッチ: `Unity.exe -batchmode -projectPath <プロジェクト> -executeMethod CharakuruUnofficial.VRChatExporter.RunFromCommandLine -charakuruVrm exports/avatar.vrm -charakuruOut exports/vrchat/avatar_vrchat.unitypackage -quit`
+3. ログに `CHARAKURU_VRC_OK` が出れば成功。`<package>.report.json` に結果と、設定できなかった項目（notSet）と注意（warnings）が出る。notSetの項目はUnityの画面で手で設定する。
+4. 変換内容:
+   - Avatar Descriptor: 視点位置、口パク（VRMの aa/ih/ou/ee/oh からVRChatの15種のVisemeへ割り当て）。
+   - 目線（Eye Look）: 目の骨と、まばたきのシェイプキー。Steam FrameのSteam Link OSCやVRCFaceTrackingの目線・まぶたはこれで動く。目の骨がないモデルでは目線が動かないので、BlenderでVRMを書き出す前に目の骨を用意する。
+   - 顔トラッキング欄（SDK 3.10.6以降）: まばたきのシェイプキーに EyeClosedLeft/Right を割り当て、顔トラッキングを有効にします（Unity 2022.3.22f1＋SDK 3.10.6で実行確認済み）。左右別のまばたき表情があれば左右別、なければ両目の最大値で1つを動かします。Steam Frameは口元のカメラがないので、口の顔トラッキングは対象外です。
+   - PhysBone: VRMの揺れもの（SpringBone）と衝突判定を変換。数値は近似なので、VRChatで見て調整する。
+   - VRC Constraint: VRMのノードコンストレイント（Rotation/Roll/Aim）を変換。
+   - VRC Contact: 頭なで（HeadPat、他人の手・指、近さ）と鼻つつき（Boop、他人の指）の受信を頭に置き、FXレイヤーで relaxed / surprised の表情を出す。
+   - FXレイヤー: 右手のジェスチャーで表情（Fist=angry、HandOpen=surprised、Victory=happy、HandGun=sad、ThumbsUp=relaxed）。
+5. 受け取る側のプロジェクトにもUniVRMが必要（MToonシェーダーとVRM内のメッシュ・テクスチャを使うため）。
+6. VRChatへのアップロードは、ユーザー本人がSDKのビルダーから行う。
+
 ## 注意
 - FBXには揺れもの・MToon・VRM表情定義が残らない。Unity側の後工程（VRChat・Warudo）は `avatar.vrm` を正として使い、FBXは汎用の受け渡し用とする。
 - 配布パッケージに、きゃらくるの素体・`elyth_base_walk_v1.vrma`・キットのコードやSkillを入れない。
 - VRMの作者や利用条件は推測しない。`avatar-meta.json` の値をそのまま同梱READMEに書く。
 
 ## 今後追加する形式
-VRChat用unitypackage → Warudo用.warudo → XAvatar（Unity工程、未実装）。
+Warudo用.warudo → XAvatar（Unity工程、未実装）。
